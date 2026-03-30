@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noona Netflix</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700;900&display=swap');
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --red: #e50914;
+      --dark: #141414;
+      --card-bg: #1a1a1a;
+      --text: #e5e5e5;
+      --text-muted: #999;
+      --hover-scale: 1.08;
+    }
+
+    body {
+      background-color: var(--dark);
+      color: var(--text);
+      font-family: 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4%;
+      height: 68px;
+      background: linear-gradient(to bottom, rgba(0,0,0,.9) 0%, transparent 100%);
+      transition: background .4s;
+    }
+
+    header.scrolled {
+      background: rgba(20, 20, 20, .98);
+    }
+
+    .logo {
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--red);
+      letter-spacing: -1px;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .logo span {
+      color: #fff;
+    }
+
+    nav {
+      display: flex;
+      gap: 1.4rem;
+      align-items: center;
+    }
+
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: .9rem;
+      opacity: .85;
+      transition: opacity .2s;
+    }
+
+    nav a:hover { opacity: 1; }
+
+    /* ── HERO BANNER ── */
+    #hero {
+      position: relative;
+      height: 82vh;
+      min-height: 520px;
+      display: flex;
+      align-items: flex-end;
+      padding: 0 4% 8%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    #hero-backdrop {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center top;
+      filter: brightness(.55);
+      transition: background-image .6s ease;
+    }
+
+    #hero-backdrop::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to right,
+        rgba(20,20,20,.9) 0%,
+        rgba(20,20,20,.2) 50%,
+        transparent 100%
+      ),
+      linear-gradient(
+        to top,
+        rgba(20,20,20,1) 0%,
+        transparent 40%
+      );
+    }
+
+    #hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 540px;
+    }
+
+    #hero-title {
+      font-size: clamp(2rem, 5vw, 3.6rem);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: .8rem;
+      text-shadow: 2px 2px 8px rgba(0,0,0,.8);
+    }
+
+    #hero-overview {
+      font-size: clamp(.85rem, 1.4vw, 1.05rem);
+      color: #ccc;
+      line-height: 1.6;
+      margin-bottom: 1.4rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .hero-meta {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1.4rem;
+      font-size: .9rem;
+      color: #aaa;
+    }
+
+    .hero-rating {
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 4px;
+      padding: 2px 8px;
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: .8rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .7rem 1.8rem;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s;
+    }
+
+    .btn:hover { opacity: .85; transform: scale(1.03); }
+
+    .btn-play {
+      background: #fff;
+      color: #000;
+    }
+
+    .btn-info {
+      background: rgba(109,109,110,.7);
+      color: #fff;
+    }
+
+    /* ── SECTION ── */
+    .section {
+      padding: 0 4% 3rem;
+      margin-top: -4rem;
+      position: relative;
+      z-index: 10;
+    }
+
+    .section-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 1.1rem;
+      color: #e5e5e5;
+    }
+
+    /* ── GRID ── */
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      border-radius: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      background: var(--card-bg);
+      transition: transform .3s ease, box-shadow .3s ease;
+    }
+
+    .card:hover {
+      transform: scale(var(--hover-scale));
+      z-index: 5;
+      box-shadow: 0 12px 40px rgba(0,0,0,.9);
+    }
+
+    .card img {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-no-image {
+      width: 100%;
+      aspect-ratio: 2/3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #2a2a2a;
+      font-size: 3rem;
+    }
+
+    .card-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.9) 0%, transparent 60%);
+      opacity: 0;
+      transition: opacity .3s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: .9rem;
+    }
+
+    .card:hover .card-overlay {
+      opacity: 1;
+    }
+
+    .card-title {
+      font-size: .82rem;
+      font-weight: 700;
+      margin-bottom: .3rem;
+      line-height: 1.3;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: .4rem;
+      font-size: .75rem;
+      color: #aaa;
+    }
+
+    .card-star {
+      color: #f5c518;
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: var(--red);
+      color: #fff;
+      font-size: .65rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+      letter-spacing: .5px;
+    }
+
+    /* ── LOADER ── */
+    #loader {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.2rem;
+      padding: 5rem 0;
+    }
+
+    .spinner {
+      width: 52px;
+      height: 52px;
+      border: 4px solid rgba(255,255,255,.1);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── MODAL ── */
+    #modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.75);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    #modal-overlay.open { display: flex; }
+
+    #modal {
+      background: #181818;
+      border-radius: 10px;
+      max-width: 800px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    #modal-backdrop-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      overflow: hidden;
+      border-radius: 10px 10px 0 0;
+    }
+
+    #modal-backdrop {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #modal-backdrop-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, #181818 0%, transparent 50%);
+    }
+
+    #modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(20,20,20,.85);
+      border: none;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: background .2s;
+    }
+
+    #modal-close:hover { background: rgba(255,255,255,.2); }
+
+    #modal-body {
+      padding: 1.4rem 2rem 2rem;
+    }
+
+    #modal-title {
+      font-size: 1.8rem;
+      font-weight: 900;
+      margin-bottom: .6rem;
+    }
+
+    #modal-info {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: .9rem;
+      color: #aaa;
+      margin-bottom: 1rem;
+    }
+
+    #modal-info .green { color: #46d369; font-weight: 700; }
+    #modal-info .yellow { color: #f5c518; }
+
+    #modal-overview {
+      font-size: .95rem;
+      color: #ccc;
+      line-height: 1.7;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      text-align: center;
+      padding: 2.5rem 4%;
+      color: var(--text-muted);
+      font-size: .8rem;
+      border-top: 1px solid #2a2a2a;
+    }
+
+    footer a { color: var(--red); text-decoration: none; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #111; }
+    ::-webkit-scrollbar-thumb { background: #444; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #666; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      .movie-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+      nav { display: none; }
+      #modal-body { padding: 1rem; }
+      #modal-title { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header id="header">
+    <a class="logo" href="#">NOONA<span>FLIX</span></a>
+    <nav>
+      <a href="#">홈</a>
+      <a href="#">TV 프로그램</a>
+      <a href="#">영화</a>
+      <a href="#">최신 콘텐츠</a>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div id="hero-backdrop"></div>
+    <div id="hero-content">
+      <div id="hero-title"></div>
+      <div id="hero-overview"></div>
+      <div class="hero-meta">
+        <span class="hero-rating" id="hero-rating"></span>
+        <span id="hero-date"></span>
+      </div>
+      <div class="hero-buttons">
+        <button class="btn btn-play">▶ 재생</button>
+        <button class="btn btn-info" id="hero-info-btn">ℹ 상세 정보</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOVIE GRID -->
+  <section class="section">
+    <h2 class="section-title">🎬 현재 상영 중인 영화</h2>
+    <div id="loader">
+      <div class="spinner"></div>
+      <p style="color:#666">영화를 불러오는 중...</p>
+    </div>
+    <div class="movie-grid" id="movie-grid"></div>
+  </section>
+
+  <!-- MODAL -->
+  <div id="modal-overlay">
+    <div id="modal">
+      <div id="modal-backdrop-wrap">
+        <img id="modal-backdrop" src="" alt="" />
+        <div id="modal-backdrop-gradient"></div>
+        <button id="modal-close">✕</button>
+      </div>
+      <div id="modal-body">
+        <h2 id="modal-title"></h2>
+        <div id="modal-info"></div>
+        <p id="modal-overview"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>Powered by <a href="https://www.themoviedb.org" target="_blank">The Movie Database (TMDB)</a> &nbsp;|&nbsp; Noona Netflix Clone</p>
+  </footer>
+
+  <script>
+    const API_KEY   = '5c58aa819f4794bfb276861ea10f4b94';
+    const BASE_URL  = 'https://api.themoviedb.org/3';
+    const IMG_BASE  = 'https://image.tmdb.org/t/p';
+    const BACKDROP  = `${IMG_BASE}/w1280`;
+    const POSTER    = `${IMG_BASE}/w500`;
+
+    let movies = [];
+    let heroIndex = 0;
+    let heroTimer = null;
+
+    /* ── FETCH ── */
+    async function fetchMovies() {
+      try {
+        const res = await fetch(
+          `${BASE_URL}/movie/now_playing?api_key=${API_KEY}&language=ko-KR&page=1`
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        movies = data.results.filter(m => m.backdrop_path || m.poster_path);
+        renderHero();
+        renderGrid();
+      } catch (err) {
+        document.getElementById('loader').innerHTML =
+          `<p style="color:#e50914">⚠ 영화를 불러오지 못했습니다.<br><small>${err.message}</small></p>`;
+      }
+    }
+
+    /* ── HERO ── */
+    function renderHero() {
+      if (!movies.length) return;
+      const m = movies[heroIndex];
+
+      const backdrop  = document.getElementById('hero-backdrop');
+      const title     = document.getElementById('hero-title');
+      const overview  = document.getElementById('hero-overview');
+      const rating    = document.getElementById('hero-rating');
+      const date      = document.getElementById('hero-date');
+      const infoBtn   = document.getElementById('hero-info-btn');
+
+      backdrop.style.backgroundImage = m.backdrop_path
+        ? `url(${BACKDROP}${m.backdrop_path})`
+        : `url(${POSTER}${m.poster_path})`;
+
+      title.textContent    = m.title || m.original_title;
+      overview.textContent = m.overview || '줄거리 정보가 없습니다.';
+      rating.textContent   = `★ ${m.vote_average.toFixed(1)}`;
+      date.textContent     = m.release_date ? `개봉: ${m.release_date}` : '';
+
+      infoBtn.onclick = () => openModal(m);
+
+      clearTimeout(heroTimer);
+      heroTimer = setTimeout(() => {
+        heroIndex = (heroIndex + 1) % Math.min(movies.length, 8);
+        renderHero();
+      }, 6000);
+    }
+
+    /* ── GRID ── */
+    function renderGrid() {
+      const loader = document.getElementById('loader');
+      const grid   = document.getElementById('movie-grid');
+      loader.style.display = 'none';
+      grid.innerHTML = '';
+
+      movies.forEach((movie, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.setAttribute('data-id', movie.id);
+
+        const imgHTML = movie.poster_path
+          ? `<img src="${POSTER}${movie.poster_path}" alt="${movie.title}" loading="lazy" />`
+          : `<div class="card-no-image">🎬</div>`;
+
+        card.innerHTML = `
+          <span class="card-badge">NEW</span>
+          ${imgHTML}
+          <div class="card-overlay">
+            <div class="card-title">${movie.title || movie.original_title}</div>
+            <div class="card-meta">
+              <span class="card-star">★</span>
+              <span>${movie.vote_average.toFixed(1)}</span>
+              <span>·</span>
+              <span>${movie.release_date ? movie.release_date.slice(0,4) : '-'}</span>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => openModal(movie));
+        grid.appendChild(card);
+      });
+    }
+
+    /* ── MODAL ── */
+    function openModal(movie) {
+      const overlay   = document.getElementById('modal-overlay');
+      const backdrop  = document.getElementById('modal-backdrop');
+      const title     = document.getElementById('modal-title');
+      const info      = document.getElementById('modal-info');
+      const overview  = document.getElementById('modal-overview');
+
+      backdrop.src = movie.backdrop_path
+        ? `${BACKDROP}${movie.backdrop_path}`
+        : (movie.poster_path ? `${POSTER}${movie.poster_path}` : '');
+
+      title.textContent = movie.title || movie.original_title;
+      overview.textContent = movie.overview || '줄거리 정보가 없습니다.';
+
+      const score = movie.vote_average ? movie.vote_average.toFixed(1) : 'N/A';
+      const votes = movie.vote_count ? movie.vote_count.toLocaleString() : '0';
+      info.innerHTML = `
+        <span class="green">★ ${score}</span>
+        <span>(${votes}명 평가)</span>
+        ${movie.release_date ? `<span>${movie.release_date}</span>` : ''}
+        ${movie.original_language ? `<span style="text-transform:uppercase;background:#333;padding:1px 7px;border-radius:3px;">${movie.original_language}</span>` : ''}
+        ${movie.adult ? '<span style="color:#e50914">19+</span>' : ''}
+      `;
+
+      overlay.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-overlay').addEventListener('click', e => {
+      if (e.target === document.getElementById('modal-overlay')) closeModal();
+    });
+
+    /* ── HEADER SCROLL ── */
+    window.addEventListener('scroll', () => {
+      document.getElementById('header')
+        .classList.toggle('scrolled', window.scrollY > 50);
+    });
+
+    /* ── KEYBOARD ── */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    /* ── INIT ── */
+    fetchMovies();
+  </script>
+</body>
+</html>
